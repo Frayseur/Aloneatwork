@@ -43,6 +43,7 @@ h1{margin:0;font-size:clamp(26px,4vw,36px);line-height:1.05;font-weight:700;lett
 .stats span{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stats b{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats b{font-size:19px}}
+.stats.notime{grid-template-columns:repeat(2,minmax(0,1fr))}.stats.notime [data-time]{display:none}
 </style>
 <header class="top">
   <div class="brand">
@@ -54,11 +55,11 @@ h1{margin:0;font-size:clamp(26px,4vw,36px);line-height:1.05;font-weight:700;lett
     <button data-l="tortue" aria-pressed="false">Tortue<small>Classique · 144 tuiles</small></button>
   </div>
 </header>
-<div class="stats" aria-live="polite">
-  <div><span>Temps</span><b id="sT">0:00</b></div>
+<div class="stats notime" id="stats" aria-live="polite">
+  <div data-time><span>Temps</span><b id="sT">0:00</b></div>
   <div><span>Paires restantes</span><b id="sP">0</b></div>
   <div><span>Coups possibles</span><b id="sM">0</b></div>
-  <div><span>Record</span><b id="sB">—</b></div>
+  <div data-time><span>Record</span><b id="sB">—</b></div>
 </div>
 
 <style>
@@ -86,9 +87,13 @@ h1{margin:0;font-size:clamp(26px,4vw,36px);line-height:1.05;font-weight:700;lett
 .card .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .card .btn{background:#12343a;color:#fff;border-color:transparent}
 .card .btn.pri{background:var(--red)}
+#toast{position:absolute;left:50%;top:4px;transform:translate(-50%,-8px);padding:8px 16px;border-radius:999px;background:var(--gold);color:#2b1d00;font-weight:600;font-size:15px;box-shadow:0 8px 20px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:99998;max-width:calc(100% - 20px);text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.moving .t{transition:left .5s ease,top .5s ease,transform .16s ease,opacity .3s ease}
 </style>
 <main class="stage" id="stage">
   <div id="board" class="dim"></div>
+  <div id="toast" role="status"></div>
   <div id="ov" hidden><div class="card" role="dialog" aria-live="assertive"><div class="big" id="ovT"></div><p id="ovP"></p><div class="row" id="ovB"></div></div></div>
 </main>
 
@@ -109,6 +114,7 @@ h1{margin:0;font-size:clamp(26px,4vw,36px);line-height:1.05;font-weight:700;lett
   <button class="btn" id="bS"><svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>Mélanger</button>
   <button class="btn pri" id="bN"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nouvelle partie</button>
   <label class="tog"><input type="checkbox" id="cD" checked>Assombrir les tuiles bloquées</label>
+  <label class="tog"><input type="checkbox" id="cT">Chrono</label>
 </nav>
 <p class="keys">Raccourcis : H indice · Z annuler · S mélanger · N nouvelle partie</p>
 
@@ -126,7 +132,7 @@ h1{margin:0;font-size:clamp(26px,4vw,36px);line-height:1.05;font-weight:700;lett
   <div>
     <h2>Comment jouer</h2>
     <p>Retirez les tuiles par paires identiques jusqu'à vider le plateau. Une tuile est libre quand rien n'est posé dessus et qu'au moins un de ses côtés, gauche ou droit, est dégagé.</p>
-    <p>Les quatre fleurs s'associent entre elles, les quatre saisons aussi. Chaque partie est générée pour avoir au moins une solution.</p>
+    <p>Les quatre fleurs s'associent entre elles, les quatre saisons aussi. Si plus aucune paire n'est possible, les tuiles restantes sont mélangées automatiquement : vous n'êtes jamais bloqué.</p>
   </div>
   <div class="fam" id="fam"></div>
 </section>
@@ -208,7 +214,7 @@ const LAYOUTS={
 };
 
 /* --- state --- */
-let L='',T=[],alive=[],sel=-1,hist=[],t0=0,tick=0,ended=false,hintT=0;
+let L='',T=[],alive=[],sel=-1,hist=[],t0=0,tick=0,ended=false,hintT=0,autoT=0,toastT=0,showT=false;
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 function links(){T.forEach((a,i)=>{a.up=[];a.l=[];a.r=[];T.forEach((b,j)=>{if(i===j)return;const dx=b.x-a.x,dy=Math.abs(b.y-a.y);if(b.z===a.z+1&&Math.abs(dx)<2&&dy<2)a.up.push(j);if(b.z===a.z&&dy<2){if(dx===-2)a.l.push(j);if(dx===2)a.r.push(j)}})})}
 const free=(i,al)=>{const a=T[i];return !a.up.some(j=>al[j])&&(!a.l.some(j=>al[j])||!a.r.some(j=>al[j]))};
@@ -236,7 +242,7 @@ function newGame(key){
   T=LAYOUTS[key].map(p=>({...p}));links();
   const d=deal(T.map((_,i)=>i),shuf(allPairs()).slice(0,T.length/2));
   T.forEach((t,i)=>t.f=d[i]);
-  alive=T.map(()=>1);sel=-1;hist=[];t0=0;clearInterval(tick);ended=false;
+  alive=T.map(()=>1);sel=-1;hist=[];t0=0;clearInterval(tick);clearTimeout(autoT);ended=false;
   board.innerHTML=T.map((t,i)=>`<div class="t" data-i="${i}" role="button" aria-label="${FB[t.f].name}" style="z-index:${t.z*1000+t.x*20+t.y}">${FB[t.f].svg}</div>`).join('');
   T.forEach((t,i)=>t.el=board.children[i]);
   hideOv();fit();clock();best();update();
@@ -268,7 +274,8 @@ function update(){
   const left=alive.reduce((a,b)=>a+b,0)/2,m=moves();
   $('#sP').textContent=left;$('#sM').textContent=m.n;
   $('#bU').disabled=!hist.length;
-  if(!left)win();else if(!m.n)stuck();
+  clearTimeout(autoT);
+  if(!left)win();else if(!m.n)autoT=setTimeout(()=>mix(true),450);
 }
 function desel(){if(sel>=0)T[sel].el.classList.remove('sel');sel=-1}
 function clearHint(){clearTimeout(hintT);board.querySelectorAll('.hint').forEach(e=>e.classList.remove('hint'))}
@@ -279,35 +286,44 @@ function take(a,b){
 }
 function undo(){
   if(!hist.length||ended)return;
-  clearHint();desel();hideOv();
+  clearTimeout(autoT);clearHint();desel();hideOv();
   hist.pop().forEach(i=>{alive[i]=1;T[i].el.classList.remove('gone')});
   update();
 }
 function hint(){
   if(ended)return;clearHint();
-  const m=moves();if(!m.pair){stuck();return}
+  const m=moves();if(!m.pair){mix(true);return}
   desel();m.pair.forEach(i=>T[i].el.classList.add('hint'));
   hintT=setTimeout(clearHint,2600);
 }
-function mix(){
-  if(ended)return;clearHint();desel();
+function toast(msg){const e=$('#toast');e.textContent=msg;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2800)}
+/* replace les tuiles restantes à plat quand leur position rend toute solution impossible */
+function relayout(idx){
+  let mx=0,my=0;T.forEach(t=>{mx=Math.max(mx,t.x);my=Math.max(my,t.y)});
+  const maxC=mx/2+1,n=idx.length,rows=Math.ceil(n/maxC),cols=Math.ceil(n/rows),y0=Math.max(0,(my/2+1-rows)/2);
+  idx.forEach((i,k)=>{const r=Math.floor(k/cols),inRow=Math.min(cols,n-r*cols),t=T[i];t.x=((maxC-inRow)/2+k%cols)*2;t.y=(y0+r)*2;t.z=0;t.el.style.zIndex=t.x*20+t.y});
+  links();hist=[];
+}
+function mix(auto){
+  if(ended)return;clearTimeout(autoT);clearHint();desel();
   const idx=T.map((_,i)=>i).filter(i=>alive[i]);
   const g={};idx.forEach(i=>(g[FB[T[i].f].g]=g[FB[T[i].f].g]||[]).push(T[i].f));
   const pairs=[];Object.values(g).forEach(a=>{for(let k=0;k<a.length;k+=2)pairs.push([a[k],a[k+1]])});
-  const d=deal(idx,pairs);
-  if(!d){showOv('Mélange impossible','Ces tuiles ne peuvent plus former de solution. Annulez quelques coups ou relancez une partie.',[['Annuler',undo],['Nouvelle partie',()=>newGame(L),1]]);return}
+  let d=deal(idx,pairs),moved=false;
+  if(!d){relayout(idx);d=deal(idx,pairs);moved=true}
   hideOv();
+  if(moved){board.classList.add('moving');fit();setTimeout(()=>board.classList.remove('moving'),650)}
   idx.forEach(i=>{const t=T[i];t.f=d[i];t.el.innerHTML=FB[t.f].svg;t.el.setAttribute('aria-label',FB[t.f].name);t.el.classList.remove('mix');void t.el.offsetWidth;t.el.classList.add('mix')});
+  if(auto===true)toast(moved?'Plus de paire possible : tuiles replacées et mélangées':'Plus de paire possible : tuiles mélangées');
   update();
 }
 function win(){
   ended=true;clearInterval(tick);
-  const s=elapsed(),prev=+store.get('mj-best-'+L)||0,rec=!prev||s<prev;
-  if(rec)store.set('mj-best-'+L,s);best();
   const other=L==='pagode'?'tortue':'pagode';
-  showOv('Plateau dégagé !',`Terminé en ${fmt(s)}.${rec?' Nouveau record !':' Record : '+fmt(prev)+'.'}`,[['Rejouer',()=>newGame(L),1],[other==='tortue'?'Essayer la Tortue':'Essayer la Pagode',()=>newGame(other)]]);
+  let msg='Bravo, toutes les tuiles sont retirées.';
+  if(showT){const s=elapsed(),prev=+store.get('mj-best-'+L)||0,rec=!prev||s<prev;if(rec)store.set('mj-best-'+L,s);best();msg=`Terminé en ${fmt(s)}.${rec?' Nouveau record !':' Record : '+fmt(prev)+'.'}`}
+  showOv('Plateau dégagé !',msg,[['Rejouer',()=>newGame(L),1],[other==='tortue'?'Essayer la Tortue':'Essayer la Pagode',()=>newGame(other)]]);
 }
-function stuck(){showOv('Plus aucun coup','Aucune paire libre ne correspond. Mélangez les tuiles restantes ou annulez votre dernier coup.',[['Mélanger',mix,1],['Annuler',undo],['Nouvelle partie',()=>newGame(L)]])}
 function showOv(t,p,btns){
   $('#ovT').textContent=t;$('#ovP').textContent=p;
   const row=$('#ovB');row.innerHTML='';
@@ -329,6 +345,9 @@ $('#seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)n
 $('#bU').onclick=undo;$('#bH').onclick=hint;$('#bS').onclick=mix;$('#bN').onclick=()=>newGame(L);
 const cD=$('#cD');cD.checked=store.get('mj-dim')!=='0';board.classList.toggle('dim',cD.checked);
 cD.onchange=()=>{board.classList.toggle('dim',cD.checked);store.set('mj-dim',cD.checked?'1':'0')};
+const cT=$('#cT');showT=store.get('mj-timer')==='1';cT.checked=showT;
+const applyT=()=>$('#stats').classList.toggle('notime',!showT);applyT();
+cT.onchange=()=>{showT=cT.checked;store.set('mj-timer',showT?'1':'0');applyT();clock()};
 addEventListener('keydown',e=>{
   if(e.target.closest('input,textarea'))return;
   const k=e.key.toLowerCase();
