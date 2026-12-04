@@ -1,0 +1,292 @@
+name: Application Android
+
+on:
+  push:
+    paths:
+      - '.github/workflows/apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Créer le projet Android
+        run: |
+          mkdir -p android
+          cat > android/settings.gradle <<'FIN'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = 'MiniJeux'
+          include ':app'
+          FIN
+          mkdir -p android
+          cat > android/build.gradle <<'FIN'
+          plugins {
+              id 'com.android.application' version '8.5.2' apply false
+          }
+          FIN
+          mkdir -p android
+          cat > android/gradle.properties <<'FIN'
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.nonTransitiveRClass=true
+          FIN
+          mkdir -p android/app
+          cat > android/app/build.gradle <<'FIN'
+          plugins {
+              id 'com.android.application'
+          }
+          
+          // Adresse du site chargée par l'appli (le workflow GitHub la fournit automatiquement)
+          def siteUrl = project.findProperty('siteUrl') ?: 'https://frayseur.github.io/Aloneatwork/'
+          def buildNumber = (project.findProperty('versionCode') ?: '1').toString().toInteger()
+          
+          android {
+              namespace 'fr.frayseur.minijeux'
+              compileSdk 34
+          
+              defaultConfig {
+                  applicationId 'fr.frayseur.minijeux'
+                  minSdk 26
+                  targetSdk 34
+                  versionCode buildNumber
+                  versionName "1.0.${buildNumber}"
+                  buildConfigField 'String', 'SITE_URL', "\"${siteUrl}\""
+              }
+          
+              buildFeatures {
+                  buildConfig true
+              }
+          
+              signingConfigs {
+                  release {
+                      storeFile file('mini-jeux.keystore')
+                      storePassword 'minijeux'
+                      keyAlias 'minijeux'
+                      keyPassword 'minijeux'
+                  }
+              }
+          
+              buildTypes {
+                  release {
+                      minifyEnabled false
+                      signingConfig signingConfigs.release
+                  }
+              }
+          
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          
+              lint {
+                  checkReleaseBuilds false
+                  abortOnError false
+              }
+          }
+          FIN
+          mkdir -p android/app/src/main
+          cat > android/app/src/main/AndroidManifest.xml <<'FIN'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+          
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+          
+              <application
+                  android:allowBackup="true"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher"
+                  android:label="@string/app_name"
+                  android:supportsRtl="true"
+                  android:theme="@style/AppTheme">
+          
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          FIN
+          mkdir -p android/app/src/main/res/values
+          cat > android/app/src/main/res/values/values.xml <<'FIN'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">Mini-jeux</string>
+              <color name="felt">#0A3238</color>
+              <color name="felt_light">#145159</color>
+              <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+                  <item name="android:statusBarColor">@color/felt</item>
+                  <item name="android:navigationBarColor">@color/felt</item>
+                  <item name="android:windowBackground">@color/felt</item>
+              </style>
+          </resources>
+          FIN
+          mkdir -p android/app/src/main/res/mipmap-anydpi-v26
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'FIN'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/felt_light" />
+              <foreground android:drawable="@drawable/ic_fg" />
+          </adaptive-icon>
+          FIN
+          mkdir -p android/app/src/main/res/drawable
+          cat > android/app/src/main/res/drawable/ic_fg.xml <<'FIN'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#1D6250" android:pathData="M45,36 h26 a4,4 0 0 1 4,4 v36 a4,4 0 0 1 -4,4 h-26 a4,4 0 0 1 -4,-4 v-36 a4,4 0 0 1 4,-4 z"/>
+              <path android:fillColor="#2F8F75" android:pathData="M43,34 h26 a4,4 0 0 1 4,4 v36 a4,4 0 0 1 -4,4 h-26 a4,4 0 0 1 -4,-4 v-36 a4,4 0 0 1 4,-4 z"/>
+              <path android:fillColor="#E0D1AA" android:pathData="M41.5,32.5 h26 a4,4 0 0 1 4,4 v36 a4,4 0 0 1 -4,4 h-26 a4,4 0 0 1 -4,-4 v-36 a4,4 0 0 1 4,-4 z"/>
+              <path android:fillColor="#FBF5E6" android:pathData="M40,31 h26 a4,4 0 0 1 4,4 v36 a4,4 0 0 1 -4,4 h-26 a4,4 0 0 1 -4,-4 v-36 a4,4 0 0 1 4,-4 z"/>
+              <path android:fillColor="#1F4FA0" android:pathData="M39.5,41 a5.5,5.5 0 1,0 11.0,0 a5.5,5.5 0 1,0 -11.0,0 z"/>
+              <path android:fillColor="#FBF7EA" android:pathData="M41.6,41 a3.4,3.4 0 1,0 6.8,0 a3.4,3.4 0 1,0 -6.8,0 z"/>
+              <path android:fillColor="#1F4FA0" android:pathData="M43.3,41 a1.7,1.7 0 1,0 3.4,0 a1.7,1.7 0 1,0 -3.4,0 z"/>
+              <path android:fillColor="#C63A2B" android:pathData="M47.5,53 a5.5,5.5 0 1,0 11.0,0 a5.5,5.5 0 1,0 -11.0,0 z"/>
+              <path android:fillColor="#FBF7EA" android:pathData="M49.6,53 a3.4,3.4 0 1,0 6.8,0 a3.4,3.4 0 1,0 -6.8,0 z"/>
+              <path android:fillColor="#C63A2B" android:pathData="M51.3,53 a1.7,1.7 0 1,0 3.4,0 a1.7,1.7 0 1,0 -3.4,0 z"/>
+              <path android:fillColor="#1B7A4B" android:pathData="M55.5,65 a5.5,5.5 0 1,0 11.0,0 a5.5,5.5 0 1,0 -11.0,0 z"/>
+              <path android:fillColor="#FBF7EA" android:pathData="M57.6,65 a3.4,3.4 0 1,0 6.8,0 a3.4,3.4 0 1,0 -6.8,0 z"/>
+              <path android:fillColor="#1B7A4B" android:pathData="M59.3,65 a1.7,1.7 0 1,0 3.4,0 a1.7,1.7 0 1,0 -3.4,0 z"/>
+          </vector>
+          FIN
+          mkdir -p android/app/src/main/java/fr/frayseur/minijeux
+          cat > android/app/src/main/java/fr/frayseur/minijeux/MainActivity.java <<'FIN'
+          package fr.frayseur.minijeux;
+          
+          import android.app.Activity;
+          import android.content.ActivityNotFoundException;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.net.ConnectivityManager;
+          import android.net.Network;
+          import android.net.NetworkCapabilities;
+          import android.net.Uri;
+          import android.os.Bundle;
+          import android.webkit.WebResourceError;
+          import android.webkit.WebResourceRequest;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          
+          public class MainActivity extends Activity {
+          
+              private static final String SITE = BuildConfig.SITE_URL;
+              private WebView web;
+          
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  web = new WebView(this);
+                  web.setBackgroundColor(0xFF0A3238);
+                  setContentView(web);
+          
+                  WebSettings s = web.getSettings();
+                  s.setJavaScriptEnabled(true);
+                  s.setDomStorageEnabled(true);          // records et réglages (localStorage)
+                  s.setMediaPlaybackRequiresUserGesture(false);
+                  // Hors connexion : on rejoue la dernière version du site mise en cache
+                  s.setCacheMode(online() ? WebSettings.LOAD_DEFAULT : WebSettings.LOAD_CACHE_ELSE_NETWORK);
+          
+                  web.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
+                          Uri u = req.getUrl();
+                          Uri site = Uri.parse(SITE);
+                          if (u.getHost() != null && u.getHost().equalsIgnoreCase(site.getHost())) return false;
+                          try {
+                              startActivity(new Intent(Intent.ACTION_VIEW, u));
+                          } catch (ActivityNotFoundException ignored) { }
+                          return true;
+                      }
+          
+                      @Override
+                      public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError err) {
+                          if (req.isForMainFrame()) showOffline();
+                      }
+                  });
+          
+                  if (savedInstanceState != null) web.restoreState(savedInstanceState);
+                  else web.loadUrl(SITE);
+              }
+          
+              private boolean online() {
+                  ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+                  if (cm == null) return true;
+                  Network n = cm.getActiveNetwork();
+                  if (n == null) return false;
+                  NetworkCapabilities c = cm.getNetworkCapabilities(n);
+                  return c != null && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+              }
+          
+              private void showOffline() {
+                  String html = "<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'></head>"
+                      + "<body style='margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0a3238;color:#f4efe1;font-family:sans-serif;text-align:center;padding:24px;box-sizing:border-box'>"
+                      + "<div><p style='font-size:22px;font-weight:bold;margin:0 0 8px'>Pas de connexion</p>"
+                      + "<p style='color:#b9d6d2;margin:0 0 22px'>Vérifie ta connexion internet puis réessaie.</p>"
+                      + "<button onclick=\"location.href='" + SITE + "'\" style='font-size:17px;font-weight:bold;padding:12px 26px;border:0;border-radius:12px;background:#f0c35a;color:#2b1d00'>Réessayer</button>"
+                      + "</div></body></html>";
+                  web.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
+                  web.loadDataWithBaseURL(SITE, html, "text/html", "utf-8", null);
+              }
+          
+              @Override
+              protected void onSaveInstanceState(Bundle out) {
+                  super.onSaveInstanceState(out);
+                  web.saveState(out);
+              }
+          
+              @Override
+              public void onBackPressed() {
+                  if (web.canGoBack()) web.goBack();
+                  else super.onBackPressed();
+              }
+          }
+          FIN
+          echo 'MIIEFAIBAzCCA74GCSqGSIb3DQEHAaCCA68EggOrMIIDpzCCAS4GCSqGSIb3DQEHAaCCAR8EggEbMIIBFzCCARMGCyqGSIb3DQEMCgECoIG9MIG6MGYGCSqGSIb3DQEFDTBZMDgGCSqGSIb3DQEFDDArBBTRQXV8MDHNfFX+r0OAsViInqvpAAICJxACASAwDAYIKoZIhvcNAgkFADAdBglghkgBZQMEASoEEEOQkn+0cVvnTC3dkJGL9noEUK4GJD99HvczL1n4l9RLfs3ApGgEneZMe0OvrkUY6c4PDE/9ofB7JKWjqNt7/FX48u3UTQbd3T0scNBbYDMGEKNlnPU2NBAFin1yppikrBdqMUQwHwYJKoZIhvcNAQkUMRIeEABtAGkAbgBpAGoAZQB1AHgwIQYJKoZIhvcNAQkVMRQEElRpbWUgMTc5NjQxMDIxOTYwNjCCAnEGCSqGSIb3DQEHBqCCAmIwggJeAgEAMIICVwYJKoZIhvcNAQcBMGYGCSqGSIb3DQEFDTBZMDgGCSqGSIb3DQEFDDArBBTnHqTC394pidZHJMM0WxnxF7EV+QICJxACASAwDAYIKoZIhvcNAgkFADAdBglghkgBZQMEASoEEHVPXmo97sj9irvPaLL4QHCAggHgK5MaeqSAJETq2mbPRa+4j1YEunfG0/7JK8o5FhFW/HAfpaimMbN9ZHt7YUh1LpnPZ7vk1/vEVD8jJqXcaSo8sst9pyeMwZ29ql4bJcYxH+ekzAvSUqfau+c85NH7meamJIerXKx9NVkYUwD/mn87koyvz1yyMsR9rRCm7zi5uXT853Q+PxuUka+BinVWYi4s7iW9qjRzfMbfhuvNmPYV5K52xYy4V5VeHF6vCdb8XWVW5ErP87RbsPt0Aw2Rf06+cFhbgpgJUMBuWYtq4Iw/hTi6FWFAI9CyLpqiCEcQhjxDe66hAG3tuFQ7b0ZUvu7Ezfum0+7XxmIwT9c1VOyA4u3QWDOVQVLZsFt+cd/rtlB2KWsiPwJy8YN30e2BLG2axlzpUXhS5OjVzwH/d2sFmA+DQCj07M7aQ2ACHeg6lQrCg0JeV3xEXGN3zPWr2COKXZznBPL9B+3SbOZ/W7uP4iw07F9hebrphafMmLei+hsjMBgQCo9HVH/fkrpJLs4O5iG8kLEs+qfxHTHMPJl83urCunRwkJfUTpNtzyJnnUkHqM1Chb2aUExdYRrlF6o8aDHRr5jiYu5ROkbId55wyywsMB8mSauabMFBq+p8ks0L6oNxRYqd7c4hP19cFGzHME0wMTANBglghkgBZQMEAgEFAAQgqK4VKqevOng1OEwUntyAUt9ttf+cFeK5en3mAxXfJnkEFBb0kGE5naZXFqADk+BcU9M6UNj9AgInEA==' | base64 -d > android/app/mini-jeux.keystore
+
+      - name: Construire l'APK
+        run: |
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          SITE="https://${OWNER}.github.io/${{ github.event.repository.name }}/"
+          echo "Site chargé par l'appli : $SITE"
+          gradle -p android assembleRelease -PsiteUrl="$SITE" -PversionCode=${{ github.run_number }} --no-daemon
+          cp android/app/build/outputs/apk/release/app-release.apk mini-jeux.apk
+
+      - name: Publier l'APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete apk --yes --cleanup-tag || true
+          gh release create apk mini-jeux.apk --target "${{ github.sha }}" --title "Mini-jeux pour Android" --notes "Télécharge mini-jeux.apk sur ton téléphone puis ouvre-le pour l'installer."
