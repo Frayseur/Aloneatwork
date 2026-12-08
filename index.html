@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0c3238">
 <title>Mini-jeux</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,7 +17,8 @@
 :root{color-scheme:light dark;--felt:light-dark(#145159,#0c3238);--felt2:light-dark(#0a3238,#051a1e);--ink:#f4efe1;--mute:light-dark(#b9d6d2,#8fb1ad);--gold:#f0c35a;--red:#d8432f;--jade:#2f8f75;--line:rgba(255,255,255,.14);--glass:light-dark(rgba(255,255,255,.08),rgba(255,255,255,.05))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{background:var(--felt2)}
+html{background:var(--felt2);touch-action:manipulation}
+*{touch-action:manipulation}
 body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .13 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(130% 90% at 50% 18%,var(--felt),var(--felt2)) fixed}
 .wrap{max-width:1240px;margin:0 auto;padding:clamp(12px,2.4vw,28px) max(4vw,14px) 40px}
 .view[hidden]{display:none}
@@ -867,6 +868,8 @@ addEventListener('keydown',e=>{
   else if(view==='mots'&&MF.key(e))e.preventDefault();
 });
 
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+document.addEventListener('gesturestart',e=>e.preventDefault());
 load();MJ.init();route();
 }
 </script>
