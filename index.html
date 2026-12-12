@@ -354,6 +354,7 @@ button{cursor:pointer}
 <header class="top">
   <button class="ib" data-go="menu" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
   <h1 class="disp">Échecs</h1>
+  <button class="ib" data-go="parties" aria-label="Mes parties et Elo"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></button>
   <button class="me" data-go="profil" aria-label="Mon profil"><span class="avx meAv"></span>Niv. <span class="cLvl">1</span></button>
 </header>
 <div class="prow"><span class="avx" id="chBotAv"></span><div class="pn"><b id="chBotN">Bot</b><small id="chBotCap"></small></div><span class="tag think" id="chThink" hidden>réfléchit<i>…</i></span><div class="clk" id="chBotClk" hidden>10:00</div></div>
@@ -364,6 +365,85 @@ button{cursor:pointer}
   <button id="chH"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Indice</button>
   <button id="chR"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Abandon</button>
   <button class="new" id="chN"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nouvelle</button>
+</nav>
+</section>
+
+
+<!-- ================= MES PARTIES ================= -->
+<section class="view" id="v-parties" hidden>
+<style>
+.elo{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 16px;align-items:end;padding:16px 16px 10px;border-radius:var(--r);background:var(--cream);color:var(--dark)}
+.elo .en{grid-row:1/3;font-size:clamp(58px,16vw,86px);font-weight:600;letter-spacing:-.07em;line-height:.82}
+.elo .el{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#8a7464;font-weight:600}
+.elo .ed{font-size:13px;font-weight:600;line-height:1.3}
+.elo svg{grid-column:1/-1;width:100%;height:30px;margin-top:6px}
+.rpl{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:5px;padding-bottom:4px;scrollbar-width:none}
+.rpl::-webkit-scrollbar{display:none}
+.ri{flex:none;display:flex;align-items:center;gap:10px;padding:5px 6px;border-radius:16px;background:var(--card);border:1px solid var(--line);cursor:pointer}
+.ri.pin{border-color:rgba(255,106,26,.65);background:rgba(255,106,26,.1)}
+.rb{flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-weight:700;font-size:16px}
+.rb.win{background:var(--or);color:#fff}.rb.loss{background:#3a1d14;color:#ff9c7a}.rb.draw{background:var(--cream);color:var(--dark)}
+.rt{flex:1;min-width:0;line-height:1.25}
+.rt b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rt small{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rd{font-weight:600;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rd.up{color:#7fe0a8}.rd.dn{color:#ff9c7a}
+.pinb{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:none;display:grid;place-items:center;color:var(--mute)}
+.pinb.on{background:var(--or);border-color:transparent;color:#fff}
+.pinb svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pinb.on svg{fill:currentColor}
+.empty{flex:1;display:grid;place-items:center;text-align:center;color:var(--mute);padding:20px}
+.empty p{margin:8px 0 16px}
+</style>
+<header class="top">
+  <button class="ib" data-go="echecs" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+  <h1 class="disp">Mes parties</h1>
+</header>
+<div class="elo" id="eloCard"></div>
+<div class="lab"><span class="pill"><i></i>10 dernières parties</span><span>1 épinglée gardée</span></div>
+<div class="rpl" id="rpList"></div>
+</section>
+
+<!-- ================= REPLAY ================= -->
+<section class="view" id="v-replay" hidden>
+<style>
+.rinfo{flex:none;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);width:100%;max-width:640px;align-self:center;white-space:nowrap;overflow:hidden}
+.rinfo b{color:var(--ink);font-size:14px}
+.rinfo span:last-child{overflow:hidden;text-overflow:ellipsis}
+.rres{padding:4px 10px;border-radius:99px!important;font-size:12px!important}
+.evr{flex:none;display:flex;align-items:center;gap:8px;width:100%;max-width:640px;align-self:center}
+.evb{flex:1;height:8px;border-radius:99px;background:#3a2014;overflow:hidden;position:relative}
+.evb i{position:absolute;left:0;top:0;bottom:0;width:50%;background:var(--cream);border-radius:inherit;transition:width .35s}
+.evr small{min-width:84px;text-align:right;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.rgw{flex:none;height:56px;width:100%;max-width:640px;align-self:center;position:relative;border-radius:12px;background:#24140b;border:1px solid var(--line);overflow:hidden;touch-action:none;cursor:pointer}
+.rgw svg{position:absolute;inset:0;width:100%;height:100%}
+.strip{flex:none;display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none;width:100%;max-width:640px;align-self:center}
+.strip::-webkit-scrollbar{display:none}
+.strip span{flex:none;font-size:11px;color:var(--mute);padding-left:4px;font-variant-numeric:tabular-nums}
+.strip button{flex:none;border:0;background:var(--card);border-radius:8px;padding:6px 8px;font-size:13px;font-weight:600}
+.strip button.on{background:var(--cream);color:var(--dark)}
+.strip em{font-style:normal;margin-left:1px}
+.strip em.g{color:#ff5a3c}.strip em.e{color:var(--or2)}.strip em.i{color:#e6b23c}
+.cmt{flex:none;min-height:20px;text-align:center;font-size:14px;width:100%;max-width:640px;align-self:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rvd button{min-width:52px}
+</style>
+<header class="top">
+  <button class="ib" data-go="parties" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+  <h1 class="disp">Replay</h1>
+  <button class="pinb" id="rvPin" aria-label="Épingler"><svg viewBox="0 0 24 24"><path d="M9 3h6l-1 6 3 3H7l3-3zM12 12v9"/></svg></button>
+</header>
+<div class="rinfo" id="rvInfo"></div>
+<div class="evr"><div class="evb"><i id="rvEv"></i></div><small id="rvEvT"></small></div>
+<div class="chw" id="rvW"><div class="cbd" id="rvB"><div class="sqs" id="rvSq"></div><div class="pcs" id="rvPc"></div></div></div>
+<div class="rgw" id="rvG"><svg id="rvSvg"></svg></div>
+<div class="strip" id="rvStrip"></div>
+<div class="cmt" id="rvCmt"></div>
+<nav class="dock rvd" aria-label="Lecture">
+  <button id="rv0" aria-label="Début"><svg viewBox="0 0 24 24"><path d="M6 5v14M18 5l-9 7 9 7z"/></svg>Début</button>
+  <button id="rvP" aria-label="Coup précédent"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>Préc.</button>
+  <button class="new" id="rvA"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>Lecture</button>
+  <button id="rvN" aria-label="Coup suivant"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>Suiv.</button>
+  <button id="rvE" aria-label="Fin"><svg viewBox="0 0 24 24"><path d="M18 5v14M6 5l9 7-9 7z"/></svg>Fin</button>
 </nav>
 </section>
 
@@ -489,7 +569,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clea
 /* ================== PROFIL & NIVEAUX ================== */
 const KEY='minijeux-profil-v1';
 const COLORS=['#d8432f','#e08a1e','#c9a227','#2f8f75','#2a7fb8','#5b5bd6','#a3449b','#55606b'];
-const DEF=()=>({v:1,name:'Joueur',avatar:'fox',photo:'',color:3,acc:2,xp:0,day:'',wins:{mj:0,mf:0,ch:0},ch:{cfg:{lvl:1,clock:0,col:0},game:null,st:{w:[0,0,0,0],d:[0,0,0,0],l:[0,0,0,0]}},mj:{best:{pagode:0,tortue:0},dim:true,layout:''},mf:{done:{f:[],m:[],d:[]},prog:{},last:null},created:Date.now()});
+const DEF=()=>({v:1,name:'Joueur',avatar:'fox',photo:'',color:3,acc:2,xp:0,day:'',wins:{mj:0,mf:0,ch:0},ch:{cfg:{lvl:1,clock:0,col:0},game:null,elo:800,games:0,peak:800,eloH:[800],rp:[],st:{w:[0,0,0,0],d:[0,0,0,0],l:[0,0,0,0]}},mj:{best:{pagode:0,tortue:0},dim:true,layout:''},mf:{done:{f:[],m:[],d:[]},prog:{},last:null},created:Date.now()});
 let P=DEF();
 function load(){
   let raw=null;try{raw=localStorage.getItem(KEY)}catch(e){}
@@ -535,7 +615,7 @@ function paintProfile(){
   const done=P.mf.done.f.length+P.mf.done.m.length+P.mf.done.d.length,wins=P.wins.mj+P.wins.mf+P.wins.ch;
   $('#gsMj').textContent=`${P.wins.mj} victoire${P.wins.mj>1?'s':''}${P.mj.best.tortue?' · record '+fmtT(P.mj.best.tortue):P.mj.best.pagode?' · record '+fmtT(P.mj.best.pagode):''}`;
   $('#gsMf').textContent=`${done} / 900 grilles`;
-  $('#gsCh').textContent=P.wins.ch?`${P.wins.ch} victoire${P.wins.ch>1?'s':''} · 4 bots`:'4 bots, du très facile à l’expert';
+  $('#gsCh').textContent=`Elo ${P.ch.elo} · ${P.wins.ch} victoire${P.wins.ch>1?'s':''} · replays`;
   $('#kWins').textContent=nf(wins);$('#kXp').textContent=nf(P.xp);
   const ri=rankIdx(p.l),nx=RANKS[ri+1];
   $('#kNext').textContent=nx?`Prochain titre au niv. ${nx[0]}`:'Titre maximum';
@@ -545,7 +625,7 @@ function paintProfile(){
   $('#pXp').textContent=xpTxt;
   $('#pAvs').innerHTML=Object.keys(AVS).map(k=>`<button data-av="${k}" aria-label="${AVS[k][0]}" aria-pressed="${P.avatar===k}">${avSvg(k)}</button>`).join('')+`<label class="ph" aria-pressed="${P.avatar==='photo'}" style="${P.avatar==='photo'?'box-shadow:0 0 0 3px var(--or)':''}">Ma<br>photo<input type="file" accept="image/*" id="pPhoto"></label>`;
   $$('#pAcc button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.a===P.acc));
-  $('#pStats').innerHTML=[['XP total',nf(P.xp)],['Victoires Mahjong',P.wins.mj],['Grilles terminées',done],['Victoires échecs',P.wins.ch]].map(([k,v])=>`<div><b>${v}</b><span>${k}</span></div>`).join('');
+  $('#pStats').innerHTML=[['XP total',nf(P.xp)],['Victoires Mahjong',P.wins.mj],['Grilles terminées',done],['Elo échecs',P.ch.elo]].map(([k,v])=>`<div><b>${v}</b><span>${k}</span></div>`).join('');
   $('#pRanks').innerHTML=RANKS.map((r,i)=>`<li class="${i>ri?'lock':''}${i===ri?' cur':''}"><i style="background:${r[4]}"></i><span>${r[1+P.acc]}</span><small>Niv. ${r[0]}${i>ri?' · '+nf(CUM[r[0]]-P.xp)+' XP':''}</small></li>`).join('');
 }
 
@@ -584,12 +664,14 @@ function closeModal(){$('#modal').hidden=true}
 let view='menu';
 function go(v){if(location.hash!=='#'+v)location.hash=v;else route()}
 function route(){
-  const v=(location.hash||'#menu').slice(1);const prev=view;view=['menu','mahjong','mots','echecs','profil'].includes(v)?v:'menu';if(prev==='mahjong'&&view!=='mahjong')MJ.pause();
+  const v=(location.hash||'#menu').slice(1);const prev=view;view=['menu','mahjong','mots','echecs','parties','replay','profil'].includes(v)?v:'menu';if(prev==='replay'&&view!=='replay')RP.stop();if(prev==='mahjong'&&view!=='mahjong')MJ.pause();
   $$('.view').forEach(s=>s.hidden=s.id!=='v-'+view);
   closeModal();paintProfile();scrollTo(0,0);
   if(view==='mahjong'){if(!MJ.T.length)MJ.newGame(P.mj.layout||(innerWidth<760?'pagode':'tortue'));else requestAnimationFrame(MJ.fit)}
   if(view==='mots')MF.open();
   if(view==='echecs')CH.open();
+  if(view==='parties')RP.list();
+  if(view==='replay')RP.open();
 }
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){e.preventDefault();go(g.dataset.go)}});
 addEventListener('hashchange',route);
@@ -1116,9 +1198,171 @@ function think(level){
 function key(){let s='';for(let sq=0;sq<128;sq++){if(sq&0x88){sq+=7;continue}s+=b[sq].toString(16)}return s+side+castle+ep}
 function material(){let w=0,k=0,mins=[];for(let sq=0;sq<128;sq++){if(sq&0x88){sq+=7;continue}const p=b[sq];if(!p)continue;const t=p&7;if(t===1||t===4||t===5)return false;if(t===2||t===3)mins.push([t,p&8,((sq>>4)+(sq&7))&1])}
   if(mins.length<=1)return true;if(mins.every(m=>m[0]===3)&&mins.every(m=>m[2]===mins[0][2]))return true;return false}
-return {reset,loadFen,legal,make,unmake,inCheck,key,think,evaluate,material,get board(){return b},get side(){return side},get half(){return half},get ep(){return ep},
+function analyse(depth){const root=legal();if(!root.length)return {s:(inCheck()?-MATE:0)*(side?-1:1),m:0};stop=false;stopAt=0;let best=-MATE*2,bm=root[0];for(const m of order(root)){if(!make(m))continue;const s=-search(depth-1,-MATE*2,-best,1,true);unmake();if(s>best){best=s;bm=m}}return {s:side?-best:best,m:bm}}
+return {reset,loadFen,legal,make,unmake,inCheck,key,think,analyse,evaluate,material,get board(){return b},get side(){return side},get half(){return half},get ep(){return ep},
   perft(d){if(!d)return 1;let n=0;for(const m of gen(false)){if(make(m)){n+=this.perft(d-1);unmake()}}return n},get nodes(){return nodes}};
 }
+
+/* ================== ELO & REPLAYS ================== */
+const BOT_ELO=[400,800,1200,1600];
+const BOT_NAME=['Très facile','Facile','Moyen','Expert'];
+const PIN_SVG='<svg viewBox="0 0 24 24"><path d="M9 3h6l-1 6 3 3H7l3-3zM12 12v9"/></svg>';
+function sanOf(E,m){
+  const LET={2:'C',3:'F',4:'T',5:'D',6:'R'},b=E.board,f=m&127,t=(m>>7)&127,pr=(m>>14)&7,fl=m>>17,p=b[f]&7,cap=b[t]||(fl&2);
+  const nm=s=>'abcdefgh'[s&7]+((s>>4)+1);let s;
+  if(fl&4)s=(t&7)===6?'O-O':'O-O-O';
+  else if(p===1)s=(cap?'abcdefgh'[f&7]+'x':'')+nm(t)+(pr?'='+LET[pr]:'');
+  else{
+    const oth=E.legal().filter(o=>o!==m&&((o>>7)&127)===t&&(b[o&127]&7)===p&&(o&127)!==f);
+    let dis='';if(oth.length){if(!oth.some(o=>((o&127)&7)===(f&7)))dis='abcdefgh'[f&7];else if(!oth.some(o=>((o&127)>>4)===(f>>4)))dis=String((f>>4)+1);else dis=nm(f)}
+    s=LET[p]+dis+(cap?'x':'')+nm(t);
+  }
+  E.make(m);const n=E.legal().length,c=E.inCheck();E.unmake();
+  return s+(c?(n?'+':'#'):'');
+}
+function eloUpdate(lvl,r){
+  const c=P.ch,e0=c.elo,exp=1/(1+Math.pow(10,(BOT_ELO[lvl]-e0)/400)),sc=r==='win'?1:r==='draw'?.5:0,K=c.games<20?40:24;
+  const e1=Math.max(100,Math.round(e0+K*(sc-exp)));
+  c.elo=e1;c.games++;c.peak=Math.max(c.peak,e1);c.eloH.push(e1);if(c.eloH.length>30)c.eloH.shift();
+  return [e0,e1];
+}
+
+const RP=(()=>{
+const ER=ENGINE(),EA=ENGINE();
+let cur=null,ply=0,auto=0,anaTok=0,sans=[],cls=[];
+const RES={win:['V','Victoire'],loss:['D','Défaite'],draw:['N','Nulle']};
+const fmtD=t=>{const d=new Date(t);return d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+' · '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})};
+const sgn=n=>(n>0?'+':n<0?'−':'±')+Math.abs(n);
+function add(g){const L=P.ch.rp;L.unshift(g);while(L.length>10){let i=L.length-1;while(i>=0&&L[i].pin)i--;if(i<0)break;L.splice(i,1)}}
+function pin(id){
+  const g=P.ch.rp.find(x=>x.id===id);if(!g)return;
+  if(g.pin){g.pin=false;toast('Partie désépinglée, elle s’effacera avec le temps')}
+  else{const had=P.ch.rp.some(x=>x.pin);P.ch.rp.forEach(x=>x.pin=false);g.pin=true;toast(had?'Nouvelle partie épinglée (l’ancienne est libérée)':'Partie épinglée, gardée en souvenir')}
+  saveP();
+}
+function spark(arr,w,h,col){
+  if(arr.length<2)arr=[arr[0]||800,arr[0]||800];
+  const mn=Math.min(...arr)-10,mx=Math.max(...arr)+10,pts=arr.map((v,i)=>[(i/(arr.length-1))*w,h-((v-mn)/(mx-mn))*(h-6)-3]);
+  const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
+  return `<path d="${d}L${w} ${h}L0 ${h}Z" fill="${col}" opacity=".14"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${pts[pts.length-1][0]-3}" cy="${pts[pts.length-1][1]}" r="4" fill="${col}"/>`;
+}
+function list(){
+  const c=P.ch,last=c.eloH.length>1?c.eloH[c.eloH.length-1]-c.eloH[c.eloH.length-2]:0;
+  $('#eloCard').innerHTML=`<div class="en">${c.elo}</div><div class="el">Elo échecs</div><div class="ed">${c.games?`${sgn(last)} dernière partie · record ${c.peak} · ${c.games} partie${c.games>1?'s':''}`:'800 au départ · joue pour te classer'}</div><svg viewBox="0 0 300 44" preserveAspectRatio="none">${spark(c.eloH.slice(),300,44,'#ff6a1a')}</svg>`;
+  const L=c.rp.slice().sort((a,b)=>(b.pin-a.pin)||(b.id-a.id));
+  $('#rpList').innerHTML=L.length?L.map(g=>{const d=g.e1-g.e0;return `<div class="ri${g.pin?' pin':''}" data-id="${g.id}" role="button" tabindex="0"><span class="rb ${g.r}">${RES[g.r][0]}</span><div class="rt"><b>${RES[g.r][1]} contre Bot ${BOT_NAME[g.lvl].toLowerCase()}</b><small>${g.pin?'Épinglée · ':''}${fmtD(g.id)} · ${Math.ceil(g.mv.length/2)} coups · ${esc(g.why)}</small></div><span class="rd ${d>0?'up':d<0?'dn':''}">${sgn(d)}</span><button class="pinb${g.pin?' on':''}" data-pin="${g.id}" aria-label="${g.pin?'Désépingler':'Épingler'}">${PIN_SVG}</button></div>`}).join('')
+    :`<div class="empty"><div><div class="disp" style="font-size:30px;color:var(--ink)">Aucune partie</div><p>Tes 10 dernières parties apparaîtront ici, avec leur replay commenté.</p><button class="btn pri" data-go="echecs">Jouer <span class="go"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></span></button></div></div>`;
+}
+$('#rpList').addEventListener('click',e=>{
+  const pb=e.target.closest('[data-pin]');if(pb){e.stopPropagation();pin(+pb.dataset.pin);list();return}
+  const it=e.target.closest('.ri');if(it)view(+it.dataset.id);
+});
+function view(id){cur=P.ch.rp.find(x=>x.id===id)||null;if(!cur){go('parties');return}ply=cur.mv.length;prepare();go('replay')}
+
+/* --- viewer --- */
+const sqEl=$('#rvSq'),pcEl=$('#rvPc'),bd=$('#rvB');
+const pos=s=>{const f=s&7,r=s>>4;return cur.me==='w'?[f,7-r]:[7-f,r]};
+function prepare(){
+  stopAuto();ER.reset();sans=[];
+  for(const m of cur.mv){sans.push(sanOf(ER,m));ER.make(m)}
+  let h='';
+  for(let row=0;row<8;row++)for(let col=0;col<8;col++){const f=cur.me==='w'?col:7-col,r=cur.me==='w'?7-row:row,s=r*16+f;h+=`<div class="sq${(f+r)%2===0?' dk':''}" data-s="${s}">${col===0?`<i class="co r">${r+1}</i>`:''}${row===7?`<i class="co f">${'abcdefgh'[f]}</i>`:''}</div>`}
+  sqEl.innerHTML=h;
+  const d=cur.e1-cur.e0;
+  $('#rvInfo').innerHTML=`<span class="rres rb ${cur.r}" style="width:auto;height:auto">${RES[cur.r][1]}</span><b>Bot ${BOT_NAME[cur.lvl].toLowerCase()}</b><span>Elo ${sgn(d)} · ${esc(cur.why)} · ${fmtD(cur.id)}</span>`;
+  $('#rvStrip').innerHTML=sans.map((s,i)=>(i%2===0?`<span>${i/2+1}.</span>`:'')+`<button data-p="${i+1}">${s}<em></em></button>`).join('');
+  pinBtn();classify();
+  if(!cur.ana||cur.ana.length!==cur.mv.length+1)analyse();
+}
+function pinBtn(){const b=$('#rvPin');b.classList.toggle('on',!!cur.pin);b.setAttribute('aria-label',cur.pin?'Désépingler':'Épingler')}
+function analyse(){
+  const my=++anaTok,out=[];EA.reset();let i=0;const n=cur.mv.length;
+  const step=()=>{
+    if(my!==anaTok||!cur)return;
+    const t=Date.now();
+    while(i<=n&&Date.now()-t<30){const r=EA.analyse(2);out.push([Math.round(r.s),r.m]);if(i<n)EA.make(cur.mv[i]);i++}
+    if(i<=n){$('#rvCmt').innerHTML=`<span style="color:var(--mute)">Analyse de la partie… ${Math.round(i/(n+1)*100)} %</span>`;setTimeout(step,0)}
+    else{cur.ana=out;saveP();classify();show(ply,false)}
+  };
+  setTimeout(step,30);
+}
+function classify(){
+  cls=[];if(!cur.ana||cur.ana.length!==cur.mv.length+1)return;
+  const cl=v=>Math.max(-2000,Math.min(2000,v));
+  for(let i=0;i<cur.mv.length;i++){
+    const w=i%2===0,b=cl(cur.ana[i][0]),a=cl(cur.ana[i+1][0]),drop=w?b-a:a-b;
+    cls.push(cur.mv[i]===cur.ana[i][1]?'b':drop>=300?'g':drop>=120?'e':drop>=50?'i':'');
+  }
+  $$('#rvStrip button').forEach((x,i)=>{const c=cls[i]||'';x.querySelector('em').className=c;x.querySelector('em').textContent=c==='g'?'??':c==='e'?'?':c==='i'?'?!':''});
+}
+const LBL={b:['Meilleur coup','#7fe0a8'],g:['Gaffe','#ff7a5c'],e:['Erreur','#ff8c42'],i:['Imprécision','#f0c35a'],'':['Bon coup','var(--ink)']};
+function show(p,anim){
+  ply=Math.max(0,Math.min(cur.mv.length,p));
+  ER.reset();for(let i=0;i<ply-1;i++)ER.make(cur.mv[i]);
+  let bestSan='';
+  if(ply>0){if(cur.ana&&cur.ana[ply-1]&&cur.ana[ply-1][1]&&cur.ana[ply-1][1]!==cur.mv[ply-1])bestSan=sanOf(ER,cur.ana[ply-1][1]);ER.make(cur.mv[ply-1])}
+  const last=ply?cur.mv[ply-1]:0,f=last&127,t=(last>>7)&127;
+  // pièces
+  pcEl.innerHTML='';const b=ER.board;
+  for(let s=0;s<128;s++){if(s&0x88){s+=7;continue}if(!b[s])continue;
+    const d=document.createElement('div');d.className='pc';d.innerHTML=pieceSvg(b[s]);
+    const [x,y]=pos(s);
+    if(anim&&ply&&s===t){const [fx,fy]=pos(f);d.style.transition='none';d.style.transform=`translate(${fx*100}%,${fy*100}%)`;pcEl.appendChild(d);void d.offsetWidth;d.style.transition='';d.style.transform=`translate(${x*100}%,${y*100}%)`}
+    else{d.style.transform=`translate(${x*100}%,${y*100}%)`;pcEl.appendChild(d)}
+  }
+  let ck=-1;if(ER.inCheck()){for(let s=0;s<128;s++){if(s&0x88){s+=7;continue}if(b[s]===(6|ER.side)){ck=s;break}}}
+  for(const d of sqEl.children){const s=+d.dataset.s;d.classList.toggle('lt',!!ply&&(s===f||s===t));d.classList.toggle('ck',s===ck);d.classList.remove('sl','mv','cp','hn')}
+  if(bestSan&&cls[ply-1]&&cls[ply-1]!=='b'){const bm=cur.ana[ply-1][1];for(const d of sqEl.children){const s=+d.dataset.s;d.classList.toggle('hn',s===(bm&127)||s===((bm>>7)&127))}}
+  // barre d'éval + commentaire
+  const meW=cur.me==='w';
+  if(cur.ana&&cur.ana[ply]){const s=cur.ana[ply][0]*(meW?1:-1),pc=100/(1+Math.exp(-s/280));$('#rvEv').style.width=pc+'%';$('#rvEvT').textContent=Math.abs(s)>50000?(s>0?'Mat pour toi':'Mat pour le bot'):'Toi '+(s>=0?'+':'−')+(Math.abs(s)/100).toFixed(1)}
+  else{$('#rvEv').style.width='50%';$('#rvEvT').textContent=''}
+  if(!ply)$('#rvCmt').innerHTML=`<span style="color:var(--mute)">Position de départ · ${cur.mv.length} demi-coups</span>`;
+  else if(cur.ana&&cls.length){
+    const c=cls[ply-1]||'',lb=LBL[c],mine=((ply-1)%2===0)===meW;
+    $('#rvCmt').innerHTML=`<b>${Math.ceil(ply/2)}${(ply-1)%2?'…':'.'} ${sans[ply-1]}</b> · ${mine?'toi':'bot'} · <span style="color:${lb[1]};font-weight:600">${lb[0]}</span>${bestSan&&c&&c!=='b'?` · <span style="color:#8ff0d6">mieux : ${bestSan}</span>`:''}`;
+  }else if(cur.ana||!anaTok)$('#rvCmt').innerHTML=`<b>${Math.ceil(ply/2)}${(ply-1)%2?'…':'.'} ${sans[ply-1]}</b>`;
+  // bande de coups
+  $$('#rvStrip button').forEach(x=>x.classList.toggle('on',+x.dataset.p===ply));
+  const on=$('#rvStrip button.on');if(on)on.scrollIntoView({block:'nearest',inline:'center',behavior:anim?'smooth':'auto'});
+  graph();
+  $('#rv0').disabled=$('#rvP').disabled=ply===0;$('#rvN').disabled=$('#rvE').disabled=ply===cur.mv.length;
+}
+function graph(){
+  const svg=$('#rvSvg'),W=svg.clientWidth||300,H=svg.clientHeight||56,n=cur.mv.length,meW=cur.me==='w';
+  let h=`<line x1="0" y1="${H/2}" x2="${W}" y2="${H/2}" stroke="rgba(255,236,214,.18)" stroke-dasharray="3 4"/>`;
+  if(cur.ana&&cur.ana.length===n+1){
+    const y=v=>{const s=v*(meW?1:-1);return H/2-(H/2-4)*(2/(1+Math.exp(-s/350))-1)},x=i=>n?i/n*W:0;
+    const d=cur.ana.map((a,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(a[0]).toFixed(1)).join('');
+    h+=`<path d="${d}L${W} ${H}L0 ${H}Z" fill="#f4ebdf" opacity=".9"/><path d="${d}" fill="none" stroke="#ff6a1a" stroke-width="2"/>`;
+    cls.forEach((c,i)=>{if((c==='g'||c==='e')&&((i%2===0)===meW))h+=`<circle cx="${x(i+1)}" cy="${y(cur.ana[i+1][0])}" r="3.5" fill="${c==='g'?'#ff3b1f':'#ff8c42'}" stroke="#1a0f09" stroke-width="1.2"/>`});
+    h+=`<line x1="${x(ply)}" y1="0" x2="${x(ply)}" y2="${H}" stroke="#ff6a1a" stroke-width="2"/>`;
+  }else h+=`<text x="${W/2}" y="${H/2+4}" text-anchor="middle" font-size="12" fill="#a8948a">Courbe d’avantage en préparation…</text>`;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=h;
+}
+function fit(){const w=$('#rvW');if(!w.clientWidth||!cur)return;const s=Math.floor(Math.min(w.clientWidth,w.clientHeight,620)/8)*8;bd.style.width=bd.style.height=s+'px';graph()}
+function stopAuto(){clearInterval(auto);auto=0;const a=$('#rvA');if(a){a.innerHTML=`<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>Lecture`}}
+function toggleAuto(){
+  if(auto){stopAuto();return}
+  if(ply>=cur.mv.length)show(0,false);
+  $('#rvA').innerHTML=`<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>Pause`;
+  auto=setInterval(()=>{if(view!=='replay'||ply>=cur.mv.length){stopAuto();return}show(ply+1,true)},950);
+}
+function open(){if(!cur){go('parties');return}requestAnimationFrame(()=>{fit();show(ply,false)})}
+$('#rv0').onclick=()=>{stopAuto();show(0,false)};$('#rvE').onclick=()=>{stopAuto();show(cur.mv.length,false)};
+$('#rvP').onclick=()=>{stopAuto();show(ply-1,false)};$('#rvN').onclick=()=>{stopAuto();show(ply+1,true)};
+$('#rvA').onclick=toggleAuto;
+$('#rvPin').onclick=()=>{if(!cur)return;pin(cur.id);pinBtn()};
+$('#rvStrip').addEventListener('click',e=>{const b=e.target.closest('button');if(b){stopAuto();show(+b.dataset.p,false)}});
+const gw=$('#rvG');let drag=false;
+const gpick=e=>{const r=gw.getBoundingClientRect(),x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));stopAuto();show(Math.round(x*cur.mv.length),false)};
+gw.addEventListener('pointerdown',e=>{if(!cur)return;drag=true;gw.setPointerCapture(e.pointerId);gpick(e)});
+gw.addEventListener('pointermove',e=>{if(drag)gpick(e)});
+gw.addEventListener('pointerup',()=>drag=false);gw.addEventListener('pointercancel',()=>drag=false);
+new ResizeObserver(()=>fit()).observe($('#rvW'));
+function key(e){if(!cur)return false;const k=e.key;if(k==='ArrowRight'){stopAuto();show(ply+1,true);return true}if(k==='ArrowLeft'){stopAuto();show(ply-1,false);return true}if(k===' '){toggleAuto();return true}if(k==='Home'){show(0,false);return true}if(k==='End'){show(cur.mv.length,false);return true}return false}
+return {add,list,view,open,key,stop:stopAuto};
+})();
 
 /* ================== ÉCHECS ================== */
 const PIECE_SVG={
@@ -1203,7 +1447,7 @@ function clocks(){
 function status(){
   const myTurn=E.side===meSide()&&!G.over;
   $('#chTurn').hidden=!myTurn;$('#chThink').hidden=!busy;
-  $('#chBotN').textContent='Bot · '+LV[G.lvl][0];$('#chMeN').textContent=P.name;
+  $('#chBotN').textContent=`Bot ${LV[G.lvl][0].toLowerCase()} · ${BOT_ELO[G.lvl]}`;$('#chMeN').textContent=`${P.name} · ${P.ch.elo}`;
   $('#chU').disabled=G.over||!G.moves.length;$('#chH').disabled=!myTurn;$('#chR').disabled=G.over;
 }
 function after(full){legal=E.legal();paintSq();caps();clocks();status();if(full&&!G.over)setTimeout(maybeBot,350)}
@@ -1256,24 +1500,26 @@ function finish(r,why){
   paintSq();caps();clocks();status();
   const st=P.ch.st,lv=LV[G.lvl],help=G.undos+G.hints;
   P.ch.game=null;
-  const again=[['Revanche',()=>newGame(P.ch.cfg),1],['Changer de réglages',setup],['Menu',()=>go('menu')]];
+  const [e0,e1]=eloUpdate(G.lvl,r),id=Date.now(),dl=e1-e0,eTxt=` Elo ${e0} → ${e1} (${dl>=0?'+':'−'}${Math.abs(dl)}).`;
+  if(G.moves.length)RP.add({id,me:G.me,lvl:G.lvl,clock:G.clock,mv:G.moves.slice(),r,why,e0,e1,pin:false});
+  const revoir=G.moves.length?[['Revoir la partie',()=>RP.view(id)]]:[];
+  const again=[['Revanche',()=>newGame(P.ch.cfg),1],...revoir,['Changer de réglages',setup]];
   if(r==='win'){
     st.w[G.lvl]++;
     const lines=[[`Victoire · ${lv[0]}`,`+${lv[1]}`]];let x=lv[1];
     if(G.clock){x*=1.15;lines.push(['Avec chrono','+15 %'])}
     if(help){const p=Math.min(.6,help*.1);x*=1-p;lines.push([`Aides utilisées (${help})`,`−${Math.round(p*100)} %`])}
     const res=award(lines,x,'ch');
-    setTimeout(()=>modal({title:'Victoire !',text:`${why} en ${Math.ceil(G.moves.length/2)} coups contre le bot ${lv[0].toLowerCase()}.`,res,buttons:again}),600);
+    setTimeout(()=>modal({title:'Victoire !',text:`${why} en ${Math.ceil(G.moves.length/2)} coups contre le bot ${lv[0].toLowerCase()}.`+eTxt,res,buttons:again}),600);
   }else if(r==='draw'){
     st.d[G.lvl]++;
     const b=Math.round(lv[1]*.3),res=award([[`Partie nulle · ${why}`,`+${b}`]],b,'ch',null,true);
-    setTimeout(()=>modal({title:'Partie nulle',text:why+'.',res,buttons:again}),600);
+    setTimeout(()=>modal({title:'Partie nulle',text:why+'.'+eTxt,res,buttons:again}),600);
   }else{
     st.l[G.lvl]++;saveP();
-    const b=[['Revanche',()=>newGame(P.ch.cfg),1]];
+    const b=[['Revanche',()=>newGame(P.ch.cfg),1],...revoir];
     if(G.lvl>0)b.push(['Bot plus facile',()=>{P.ch.cfg.lvl=G.lvl-1;newGame(P.ch.cfg)}]);
-    b.push(['Menu',()=>go('menu')]);
-    setTimeout(()=>modal({title:'Défaite',text:`${why}. Le bot ${lv[0].toLowerCase()} gagne cette fois.`,buttons:b}),600);
+    setTimeout(()=>modal({title:'Défaite',text:`${why}. Le bot ${lv[0].toLowerCase()} gagne cette fois.`+eTxt,buttons:b}),600);
   }
 }
 function maybeBot(){
@@ -1323,8 +1569,8 @@ function resign(){
 }
 function setup(){
   const c=P.ch.cfg;
-  $('#mCard').innerHTML=`<div class="big">Nouvelle partie</div><p>Choisis ton adversaire. Le bot expert est solide, mais il peut être battu.</p>
-  <div class="cap">Bot</div><div class="lvls" id="suL">${LV.map((l,i)=>`<button data-v="${i}" aria-pressed="${c.lvl===i}"><b>${l[0]}</b><small>+${l[1]} XP · ${l[2]}</small></button>`).join('')}</div>
+  $('#mCard').innerHTML=`<div class="big">Nouvelle partie</div><p>Ton Elo : <b>${P.ch.elo}</b>. Le bot expert est solide, mais il peut être battu.</p>
+  <div class="cap">Bot</div><div class="lvls" id="suL">${LV.map((l,i)=>`<button data-v="${i}" aria-pressed="${c.lvl===i}"><b>${l[0]} <span style="font-weight:500;opacity:.6">${BOT_ELO[i]}</span></b><small>+${l[1]} XP · ${l[2]}</small></button>`).join('')}</div>
   <div class="cap">Chrono</div><div class="seg" id="suC">${CLK.map((k,i)=>`<button data-v="${i}" aria-pressed="${CLK[i][0]===c.clock}">${k[1]}</button>`).join('')}</div>
   <div class="cap">Tes pièces</div><div class="seg" id="suS">${['Blancs','Noirs','Hasard'].map((k,i)=>`<button data-v="${i}" aria-pressed="${c.col===i}">${k}</button>`).join('')}</div>
   <div class="row"><button class="btn pri" id="suGo">Jouer <span class="go"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></span></button>${G&&!G.over?'<button class="btn" id="suX">Reprendre</button>':'<button class="btn" id="suX">Menu</button>'}</div>`;
@@ -1388,6 +1634,7 @@ addEventListener('keydown',e=>{
   if(!$('#modal').hidden){if(e.key==='Escape')closeModal();return}
   if(view==='mahjong'){if(e.key===' ')e.preventDefault();MJ.key(e.key.toLowerCase())}
   else if(view==='mots'&&MF.key(e))e.preventDefault();
+  else if(view==='replay'&&RP.key(e))e.preventDefault();
 });
 
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
