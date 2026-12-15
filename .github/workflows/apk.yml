@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - '.github/workflows/apk.yml'
+      - 'apk.json'
+      - 'android-res/**'
   workflow_dispatch:
 
 permissions:
@@ -13,6 +15,8 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -119,7 +123,7 @@ jobs:
               <application
                   android:allowBackup="true"
                   android:icon="@mipmap/ic_launcher"
-                  android:roundIcon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher_round"
                   android:label="@string/app_name"
                   android:supportsRtl="true"
                   android:theme="@style/AppTheme">
@@ -141,8 +145,8 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
               <string name="app_name">Mini-jeux</string>
-              <color name="felt">#0A3238</color>
-              <color name="felt_light">#145159</color>
+              <color name="felt">#120A06</color>
+              <color name="ic_bg">#230907</color>
               <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
                   <item name="android:statusBarColor">@color/felt</item>
                   <item name="android:navigationBarColor">@color/felt</item>
@@ -150,34 +154,17 @@ jobs:
               </style>
           </resources>
           FIN
+          # Icône de l'appli : logo Mini-jeux (manette + couronne), fichiers PNG du dossier android-res
+          cp -r android-res/mipmap-* android/app/src/main/res/
           mkdir -p android/app/src/main/res/mipmap-anydpi-v26
           cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'FIN'
           <?xml version="1.0" encoding="utf-8"?>
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-              <background android:drawable="@color/felt_light" />
-              <foreground android:drawable="@drawable/ic_fg" />
+              <background android:drawable="@color/ic_bg" />
+              <foreground android:drawable="@mipmap/ic_launcher_foreground" />
           </adaptive-icon>
           FIN
-          mkdir -p android/app/src/main/res/drawable
-          cat > android/app/src/main/res/drawable/ic_fg.xml <<'FIN'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="108dp" android:height="108dp"
-              android:viewportWidth="108" android:viewportHeight="108">
-              <path android:fillColor="#1D6250" android:pathData="M45,36 h26 a4,4 0 0 1 4,4 v36 a4,4 0 0 1 -4,4 h-26 a4,4 0 0 1 -4,-4 v-36 a4,4 0 0 1 4,-4 z"/>
-              <path android:fillColor="#2F8F75" android:pathData="M43,34 h26 a4,4 0 0 1 4,4 v36 a4,4 0 0 1 -4,4 h-26 a4,4 0 0 1 -4,-4 v-36 a4,4 0 0 1 4,-4 z"/>
-              <path android:fillColor="#E0D1AA" android:pathData="M41.5,32.5 h26 a4,4 0 0 1 4,4 v36 a4,4 0 0 1 -4,4 h-26 a4,4 0 0 1 -4,-4 v-36 a4,4 0 0 1 4,-4 z"/>
-              <path android:fillColor="#FBF5E6" android:pathData="M40,31 h26 a4,4 0 0 1 4,4 v36 a4,4 0 0 1 -4,4 h-26 a4,4 0 0 1 -4,-4 v-36 a4,4 0 0 1 4,-4 z"/>
-              <path android:fillColor="#1F4FA0" android:pathData="M39.5,41 a5.5,5.5 0 1,0 11.0,0 a5.5,5.5 0 1,0 -11.0,0 z"/>
-              <path android:fillColor="#FBF7EA" android:pathData="M41.6,41 a3.4,3.4 0 1,0 6.8,0 a3.4,3.4 0 1,0 -6.8,0 z"/>
-              <path android:fillColor="#1F4FA0" android:pathData="M43.3,41 a1.7,1.7 0 1,0 3.4,0 a1.7,1.7 0 1,0 -3.4,0 z"/>
-              <path android:fillColor="#C63A2B" android:pathData="M47.5,53 a5.5,5.5 0 1,0 11.0,0 a5.5,5.5 0 1,0 -11.0,0 z"/>
-              <path android:fillColor="#FBF7EA" android:pathData="M49.6,53 a3.4,3.4 0 1,0 6.8,0 a3.4,3.4 0 1,0 -6.8,0 z"/>
-              <path android:fillColor="#C63A2B" android:pathData="M51.3,53 a1.7,1.7 0 1,0 3.4,0 a1.7,1.7 0 1,0 -3.4,0 z"/>
-              <path android:fillColor="#1B7A4B" android:pathData="M55.5,65 a5.5,5.5 0 1,0 11.0,0 a5.5,5.5 0 1,0 -11.0,0 z"/>
-              <path android:fillColor="#FBF7EA" android:pathData="M57.6,65 a3.4,3.4 0 1,0 6.8,0 a3.4,3.4 0 1,0 -6.8,0 z"/>
-              <path android:fillColor="#1B7A4B" android:pathData="M59.3,65 a1.7,1.7 0 1,0 3.4,0 a1.7,1.7 0 1,0 -3.4,0 z"/>
-          </vector>
-          FIN
+          cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
           mkdir -p android/app/src/main/java/fr/frayseur/minijeux
           cat > android/app/src/main/java/fr/frayseur/minijeux/MainActivity.java <<'FIN'
           package fr.frayseur.minijeux;
@@ -206,7 +193,7 @@ jobs:
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
                   web = new WebView(this);
-                  web.setBackgroundColor(0xFF0A3238);
+                  web.setBackgroundColor(0xFF120A06);
                   setContentView(web);
           
                   WebSettings s = web.getSettings();
@@ -249,10 +236,10 @@ jobs:
           
               private void showOffline() {
                   String html = "<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'></head>"
-                      + "<body style='margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0a3238;color:#f4efe1;font-family:sans-serif;text-align:center;padding:24px;box-sizing:border-box'>"
+                      + "<body style='margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#120a06;color:#f4ebdf;font-family:sans-serif;text-align:center;padding:24px;box-sizing:border-box'>"
                       + "<div><p style='font-size:22px;font-weight:bold;margin:0 0 8px'>Pas de connexion</p>"
-                      + "<p style='color:#b9d6d2;margin:0 0 22px'>Vérifie ta connexion internet puis réessaie.</p>"
-                      + "<button onclick=\"location.href='" + SITE + "'\" style='font-size:17px;font-weight:bold;padding:12px 26px;border:0;border-radius:12px;background:#f0c35a;color:#2b1d00'>Réessayer</button>"
+                      + "<p style='color:#a8948a;margin:0 0 22px'>Vérifie ta connexion internet puis réessaie.</p>"
+                      + "<button onclick=\"location.href='" + SITE + "'\" style='font-size:17px;font-weight:bold;padding:12px 26px;border:0;border-radius:99px;background:#ff6a1a;color:#fff'>Réessayer</button>"
                       + "</div></body></html>";
                   web.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
                   web.loadDataWithBaseURL(SITE, html, "text/html", "utf-8", null);
@@ -276,9 +263,12 @@ jobs:
       - name: Construire l'APK
         run: |
           OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
-          SITE="https://${OWNER}.github.io/${{ github.event.repository.name }}/"
+          # Numéro de version annoncé aux joueurs (apk.json) : l'appli le transmet au site pour savoir si elle est à jour
+          APKV=$(jq -r '.version' apk.json)
+          SITE="https://${OWNER}.github.io/${{ github.event.repository.name }}/?apk=${APKV}"
           echo "Site chargé par l'appli : $SITE"
-          gradle -p android assembleRelease -PsiteUrl="$SITE" -PversionCode=${{ github.run_number }} --no-daemon
+          # versionCode toujours plus grand que les anciennes APK, pour que la mise à jour s'installe par-dessus
+          gradle -p android assembleRelease -PsiteUrl="$SITE" -PversionCode=$((1000 + ${{ github.run_number }})) --no-daemon
           cp android/app/build/outputs/apk/release/app-release.apk mini-jeux.apk
 
       - name: Publier l'APK
